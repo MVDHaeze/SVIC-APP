@@ -2,13 +2,25 @@ import base64
 import io
 import os
 import time
+from pathlib import Path
+
 import requests
 import streamlit as st
+from dotenv import load_dotenv
 from PIL import Image, ImageOps
 
-API_URL = os.getenv("API_URL")  # unset = local model
-API_KEY = os.getenv("API_KEY", "")
+APP_DIR = Path(__file__).resolve().parent
+load_dotenv(APP_DIR / ".env")
 
+API_URL = os.getenv("API_URL")
+API_KEY = os.getenv("API_KEY", "").strip()
+
+_local_ca = APP_DIR / "caddy-root.crt"
+VERIFY = (
+    str(_local_ca)
+    if (API_URL or "").startswith("https://localhost") and _local_ca.exists()
+    else True
+)
 GREEN, RED = "#22b14c", "#e5322d"
 
 st.set_page_config(page_title="Hot dog detector", page_icon="🌭", layout="centered")
@@ -51,25 +63,6 @@ st.markdown(
 )
 
 
-@st.cache_resource
-def get_model():
-    from svic.models.resnet import load_model
-    from svic.utils.helpers import get_device
-
-    device = get_device()
-    return load_model(device), device
-
-
-def prob_hot_dog_local(img: Image.Image) -> float:
-    import torch
-    from svic.data import val_transform
-
-    model, device = get_model()
-    x = val_transform(img).unsqueeze(0).to(device)
-    with torch.inference_mode():
-        return 1 - torch.sigmoid(model(x)).item()
-
-
 def prob_hot_dog_api(img: Image.Image) -> float:
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=90)
@@ -78,6 +71,7 @@ def prob_hot_dog_api(img: Image.Image) -> float:
         files={"file": ("photo.jpg", buf.getvalue(), "image/jpeg")},
         headers={"X-API-Key": API_KEY},
         timeout=30,
+        verify=VERIFY,
     )
     r.raise_for_status()
     return r.json()["prob_hot_dog"]
@@ -128,7 +122,7 @@ if file:
     img = load_image(file)
     t0 = time.perf_counter()
     try:
-        p = prob_hot_dog_api(img) if API_URL else prob_hot_dog_local(img)
+        p = prob_hot_dog_api(img)
     except Exception as e:
         st.error(f"Prediction failed: {e}")
         st.stop()
