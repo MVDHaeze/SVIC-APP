@@ -3,7 +3,6 @@ import io
 import os
 import time
 from pathlib import Path
-
 import requests
 import streamlit as st
 from dotenv import load_dotenv
@@ -23,7 +22,7 @@ VERIFY = (
 )
 GREEN, RED = "#22b14c", "#e5322d"
 
-st.set_page_config(page_title="Hot dog detector", page_icon="🌭", layout="centered")
+st.set_page_config(page_title="Seefood App", page_icon="🌭", layout="centered")
 
 st.markdown(
     f"""
@@ -93,7 +92,6 @@ def render_result(img: Image.Image, p: float, seconds: float):
     is_hd = p > 0.5
     cls, label, icon = ("yes", "Hotdog", "✓") if is_hd else ("no", "Not Hotdog", "✕")
     conf = p if is_hd else 1 - p
-    # No indentation / blank lines: Markdown would turn them into a code block
     html = (
         '<div class="result">'
         f'<div class="banner {cls}">{label}<div class="badge {cls}">{icon}</div></div>'
@@ -107,14 +105,14 @@ def render_result(img: Image.Image, p: float, seconds: float):
     st.markdown(html, unsafe_allow_html=True)
 
 
-st.title("🌭 Hot dog detector")
+st.title("")
 
-tab_cam, tab_up = st.tabs(["📷 Camera", "🖼️ Upload / phone photo"])
+tab_cam, tab_up = st.tabs(["Camera", "Upload photo"])
 with tab_cam:
     cam = st.camera_input("Take a picture", label_visibility="collapsed")
 with tab_up:
     up = st.file_uploader(
-        "Choose or take a photo", type=["jpg", "jpeg", "png", "webp", "bmp"]
+        "Choose or take a photo", type=["jpg", "jpeg", "png"], max_upload_size=5
     )
 
 file = cam or up
